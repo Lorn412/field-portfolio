@@ -1,13 +1,11 @@
 # Даниил Кошелев
 
-Три вещи, которые реально крутятся в поле, не пет-проекты.
+**ISSio.** Live USB. Capture и Deploy диска, Windows и Astra. [Макет киоска](https://lorn412.github.io/field-portfolio/demo.html).
 
-**ISSio.** Live USB. Capture и Deploy диска, Windows и Astra. Киоск специально без выбора «fast/raw» — на объекте от этого только путаница. Комплект себя снимать не даёт, это уже ловили. Макет экрана: [demo.html](https://lorn412.github.io/field-portfolio/demo.html) (это html, не прошитая флешка).
-
-**Сервисная.** ПНР и ОТК, Avalonia, одна версия на Astra и Windows. Пинги, имя, диски, драйверы, Guardant. Скрин старый чуть (1.5.10), линия сейчас 1.5.38, окно то же.
+**Сервисная.** ПНР и ОТК. Пинги, имя ПК, диски, драйверы, Guardant. Одна сборка на Astra и Windows.
 
 ![сервисная, вкладка ПНР](shots/pnr.png)
 
-**First Run.** Не установщик. Образ толстый, SecurOS уже стоит. Мастер читает key.iss, hostname, шаблон UVSS и Apply. Для США, надписи английские.
+**First Run.** Мастер первого запуска SecurOS: ключ `key.iss`, hostname, шаблон UVSS, Apply. США, UI английский.
 
-Код комплектов в открытый репозиторий не клал. C# / Python / PowerShell, плюс squash когда без live-линукса никак.
+C# / Avalonia, Python, PowerShell.
