@@ -1,11 +1,11 @@
-# Даниил Кошелев
+# Daniil Koshelev
 
-**ISSio.** Live USB. Capture и Deploy диска, Windows и Astra. [Макет киоска](https://lorn412.github.io/field-portfolio/demo.html).
+**ISSio.** Live USB. Capture and deploy a PC disk, Windows or Astra. [Kiosk mock](https://lorn412.github.io/field-portfolio/demo.html).
 
-**Сервисная.** ПНР и ОТК. Пинги, имя ПК, диски, драйверы, Guardant. Одна сборка на Astra и Windows.
+**Service utility.** Incoming inspection (PNR / OTK). Ping, hostname, disks, drivers, Guardant. One build for Astra and Windows.
 
-![сервисная, вкладка ПНР](shots/pnr.png)
+![PNR tab](shots/pnr.png)
 
-**First Run.** Мастер первого запуска SecurOS: ключ `key.iss`, hostname, шаблон UVSS, Apply. США, UI английский.
+**First Run.** Not an installer. SecurOS is already on the image. Wizard: `key.iss`, hostname, UVSS template, Apply. US market, English UI.
 
 C# / Avalonia, Python, PowerShell.
