@@ -1,27 +1,39 @@
-# Field tooling (portfolio)
+# Что я делаю
 
-**Daniil Koshelev** — field engineer. I build offline utilities that a person on site can run without a developer standing next to them.
+Кошелев. Поле, не офисный «фуллстек».
 
-This public page is the **showcase**. The real ISS kits stay in private repositories.
+Люди на объекте умеют Rufus и боятся Clonezilla. Под это и собираю утилиты: чтобы не звонили, не выбирали диск наугад и не верили зелёной галке, если система ещё не встала.
 
-## What I ship
+Исходники комплектов на GitHub закрытые. Тут — что можно показать. Стенд, ключи, золото — не сюда.
 
-| Product | Job on site |
-|---------|-------------|
-| **ISSio** | Live USB: Capture / Deploy of Windows and Astra. One Safe path, kiosk UI, refuse imaging the kit itself. |
-| **Service utility (ПНР / ОТК)** | Avalonia / Windows: ping, hostname, disks, drivers, SecurOS ID. Same version for Astra and Windows. |
-| **SecurOS First Run** | Windows-only first-boot wizard: license key, UVSS template, hostname, apply. Not an MSI — a configurator on a thick image. |
+## ISSio
 
-## How I work
+Live USB. Снять диск, накатить диск. Windows и Astra с одной флешки.
 
-- Offline first: no apt/download on the object.
-- Honest status: percent and errors a technician can act on, not a log dump.
-- Prove on a stand (cold boot / soak), then publish to the issuance folder.
+Киоск на английском, один рабочий путь. Комплект сам себя снимать не даёт — уже обжигались.
 
-## Stack
+Писал поверх partclone, не «с нуля клон Acronis». Грязный NTFS и процент, который зависал на 95% — это я чинил, не маркетинг.
 
-C# / Avalonia, Python field kits, PowerShell publish, Linux live (squash/casper), Git.
+Макет киоска (не стенд): [demo.html](demo.html)
 
-## Contact
+## Сервисная (ПНР / ОТК)
 
-GitHub: [Lorn412](https://github.com/Lorn412)
+Одна программа на Astra и Windows. Пинги, имя машины, диски, драйверы, SecurOS ID.
+
+Версия одна. Выдача лежит и под Linux, и под Windows — иначе на объекте опять «а у вас старая».
+
+## First Run
+
+Не MSI. На толстом образе SecurOS уже стоит. Мастер читает `key.iss`, ставит hostname, шаблон UVSS, Apply.
+
+Рынок США, UI английский. Это конфигуратор, не установщик.
+
+## Как проверяю
+
+Пока сам не прогнал холодную загрузку / soak — не пишу «готово». Уже ловил из‑за этого простой.
+
+C#, Avalonia, Python на флешке, PowerShell на выдачу. Linux live (squash), когда без этого никак.
+
+---
+
+I build on-site tools: disk capture/deploy USB, factory PNR/OTK checks, SecurOS first-boot wizard. Real kit sources are private. If you need the story in English, mail beats a 40-line resume.

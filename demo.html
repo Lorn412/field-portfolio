@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ISSio</title>
+  <style>
+    :root {
+      --iss-blue: #00467A; --iss-cyan: #10A5E0; --iss-sky: #ADD5F3;
+      --iss-graphite: #2B3238; --iss-bg: #F0F4F6; --iss-orange: #EF7F1A;
+      --white: #FFF; --line: #D5DEE5; --ok: #1B7A4A; --danger-bg: #FFF4EB;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: Verdana, "Segoe UI", sans-serif; background: var(--iss-bg); color: var(--iss-graphite); }
+    .app { height: 100%; display: flex; flex-direction: column; }
+    .topbar { height: 56px; background: var(--iss-blue); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand-logo { height: 32px; width: auto; display: block; }
+    .brand-split { width: 1px; height: 28px; background: rgba(255,255,255,.35); }
+    .brand-text strong { display: block; font-size: 18px; letter-spacing: .04em; }
+    .brand-text span { font-size: 11px; opacity: .85; }
+    .top-right { display: flex; gap: 6px; align-items: center; position: relative; }
+    .top-right > button {
+      border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff;
+      border-radius: 4px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer;
+      min-height: 28px; display: inline-grid; place-items: center;
+    }
+    .top-right > button:hover { background: rgba(255,255,255,.12); }
+    .top-right > button.on { background: var(--iss-sky); color: var(--iss-blue); border-color: var(--iss-sky); font-weight: 700; }
+    .top-right .gear { width: 32px; padding: 4px; }
+    .top-right .gear svg { width: 16px; height: 16px; display: block; }
+    .tip {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0;
+      background: var(--iss-graphite); color: #fff; font-size: 11px;
+      padding: 6px 8px; border-radius: 4px; white-space: nowrap; z-index: 5;
+    }
+    .gear:hover + .tip, .gear:focus-visible + .tip { display: block; }
+    .screen { display: none; flex: 1; padding: 20px 32px 24px; overflow: auto; flex-direction: column; }
+    .screen.on { display: flex; }
+    .hero-title { margin: 0 0 6px; font-size: 26px; font-weight: 700; color: var(--iss-blue); }
+    .hero-sub { margin: 0 0 16px; font-size: 14px; color: #5a6670; max-width: 720px; line-height: 1.45; }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin: 0; max-width: 980px; width: 100%; align-items: stretch; }
+    .tile {
+      background: #fff; border: 1px solid var(--line); border-radius: 4px; min-height: 188px; height: 100%;
+      padding: 22px 22px 20px; cursor: pointer; text-align: left; font: inherit;
+      display: flex; flex-direction: column; align-items: flex-start;
+    }
+    .tile:hover { border-color: var(--iss-cyan); box-shadow: 0 0 0 3px rgba(16,165,224,.18); }
+    .tile .ico { width: 40px; height: 40px; border-radius: 4px; display: grid; place-items: center; margin-bottom: 16px; color: #fff; flex: 0 0 auto; }
+    .tile .ico svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .tile.capture .ico { background: var(--iss-cyan); }
+    .tile.deploy .ico { background: var(--iss-blue); }
+    .tile.library .ico { background: #4A6B82; }
+    .tile.format { border-style: dashed; border-color: #e0b090; background: #fffaf6; }
+    .tile.format .ico { background: var(--iss-orange); }
+    .tile .warn-tag {
+      display: inline-block; margin-top: auto; font-size: 11px; font-weight: 700;
+      color: #8a4a12; background: #ffe8cc; border-radius: 3px; padding: 2px 7px;
+    }
+    .tile.eng-tile { display: none; }
+    body.eng .tile.eng-tile { display: flex; }
+    .eng-only { display: none !important; }
+    body.eng .eng-only { display: flex !important; }
+    .speed-field { display: none; }
+    body.eng .speed-field { display: block; }
+    .tile .tile-title {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      width: 100%; margin: 0 0 8px;
+    }
+    .tile h2 { margin: 0; font-size: 17px; }
+    .tile .tile-free {
+      font-size: 12px; font-weight: 700; color: var(--iss-blue); white-space: nowrap; flex: 0 0 auto;
+    }
+    .tile .tile-free.ghost { visibility: hidden; }
+    .tile p { margin: 0; font-size: 12px; color: #5a6670; line-height: 1.45; min-height: 18px; }
+    .footer-bar { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); gap: 12px; flex-wrap: wrap; }
+    .meta { font-size: 12px; color: #7a8791; }
+    .btn { border: 1px solid var(--line); background: #fff; color: var(--iss-graphite); border-radius: 4px; padding: 10px 16px; font: inherit; font-size: 13px; cursor: pointer; }
+    .btn.primary { background: var(--iss-blue); border-color: var(--iss-blue); color: #fff; }
+    .btn.warn { background: var(--iss-orange); border-color: var(--iss-orange); color: #fff; }
+    .btn.danger { background: #A84F4F; border-color: #A84F4F; color: #fff; }
+    .btn.ghost { background: transparent; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .field label { display: block; font-size: 12px; color: #5a6670; margin-bottom: 8px; }
+    .field select, .field input { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 13px; }
+    .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .seg button { flex: 1; min-width: 88px; border: 1px solid var(--line); background: #fff; color: var(--iss-graphite); border-radius: 4px; padding: 10px 8px; font: inherit; font-size: 13px; cursor: pointer; }
+    .seg button.on { background: var(--iss-blue); border-color: var(--iss-blue); color: #fff; }
+    .seg-hint { margin: 8px 0 0; font-size: 12px; color: #5a6670; line-height: 1.4; }
+    .info-box { padding: 12px 14px; border: 1px solid var(--line); border-radius: 4px; background: #eef3f6; font-size: 14px; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+    .hint-note { margin: 0; padding: 12px 14px; background: #e8f1f8; border: 1px solid var(--iss-sky); border-radius: 4px; font-size: 12px; color: #3d5566; line-height: 1.45; }
+    .backup-card, .format-card { background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 22px 24px; max-width: 560px; display: flex; flex-direction: column; gap: 16px; }
+    .backup-dest { padding: 12px 14px; background: #e8f1f8; border: 1px solid var(--iss-sky); border-radius: 4px; font-size: 13px; color: var(--iss-blue); }
+    .format-warn { padding: 12px 14px; background: var(--danger-bg); border: 1px solid #f0c49a; border-radius: 4px; font-size: 13px; line-height: 1.45; color: #6a3d10; font-weight: 700; }
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 40;
+      background: rgba(43,50,56,.45); place-items: center; padding: 24px;
+    }
+    .modal.on { display: grid; }
+    .modal-card {
+      background: #fff; border-radius: 4px; max-width: 440px; width: 100%;
+      padding: 22px 24px; border: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .modal-card h3 { margin: 0; font-size: 18px; color: var(--iss-blue); }
+    .modal-disk { margin: 0; font-size: 13px; color: #5a6670; line-height: 1.4; }
+    .modal-disk b { color: var(--iss-graphite); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+    .split { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; flex: 1; min-height: 0; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 4px; display: flex; flex-direction: column; min-height: 0; }
+    .panel-h { padding: 14px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--iss-blue); display: flex; justify-content: space-between; }
+    .list { list-style: none; margin: 0; padding: 8px; overflow: auto; flex: 1; }
+    .list li { padding: 12px 14px; border-radius: 4px; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+    .list li:hover { background: #eef6fb; }
+    .list li.sel { background: var(--iss-sky); outline: 2px solid var(--iss-cyan); }
+    .list .name { font-size: 14px; font-weight: 700; }
+    .list .sub { font-size: 12px; color: #5a6670; grid-column: 1; }
+    .list .size { font-size: 12px; color: var(--iss-blue); font-weight: 700; }
+    .side-form { display: flex; flex-direction: column; gap: 16px; }
+    .confirm-card { background: #fff; border: 1px solid var(--line); border-radius: 4px; max-width: 640px; overflow: hidden; }
+    .confirm-row { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .confirm-row .k { font-size: 12px; color: #5a6670; }
+    .confirm-row .v { font-size: 15px; font-weight: 700; }
+    .confirm-box { background: var(--danger-bg); border-top: 1px solid #f0c49a; padding: 16px 20px; font-size: 13px; line-height: 1.45; }
+    .confirm-box strong { color: var(--iss-orange); }
+    .phases { display: flex; gap: 8px; margin: 0 0 16px; max-width: 640px; }
+    .phase {
+      flex: 1; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px;
+      background: #f7fafc; font-size: 12px; color: #5a6670; line-height: 1.35;
+    }
+    .phase b { display: block; font-size: 13px; color: var(--iss-graphite); margin-bottom: 2px; }
+    .phase.on { border-color: var(--iss-cyan); background: #e8f6fc; color: var(--iss-blue); }
+    .phase.on b { color: var(--iss-blue); }
+    .phase.done { border-color: #b7dfc5; background: #e7f5ec; color: #1b5a38; }
+    .phase.done b { color: #1b7a4a; }
+    .progress-track { height: 12px; background: #dde5ea; border-radius: 4px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--iss-blue), var(--iss-cyan)); transition: width .25s linear; }
+    .progress-meta { margin-top: 10px; display: flex; justify-content: space-between; font-size: 13px; color: #5a6670; }
+    .log { margin-top: 18px; background: var(--iss-graphite); color: #d7e0e6; border-radius: 4px; padding: 12px 14px; font-family: Consolas, monospace; font-size: 12px; min-height: 110px; white-space: pre-wrap; }
+    .progress-actions { margin-top: 16px; display: flex; gap: 10px; }
+    .done { text-align: center; margin: auto; }
+    .done .badge { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; font-size: 28px; }
+    .space {
+      background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px;
+      margin-bottom: 16px; max-width: 980px;
+    }
+    .space-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 8px; }
+    .space-top b { color: var(--iss-blue); }
+    .space-track { height: 10px; background: #dde5ea; border-radius: 4px; overflow: hidden; }
+    .space-fill { height: 100%; width: 62%; background: linear-gradient(90deg, var(--iss-blue), var(--iss-cyan)); }
+    .lib-panel {
+      --lib-mid: 306px; --lib-check: 44px; --lib-gap: 12px; --lib-pad-x: 16px;
+      background: #fff; border: 1px solid var(--line); border-radius: 4px;
+      max-width: 980px; display: flex; flex-direction: column; min-height: 0; flex: 1;
+    }
+    .lib-row {
+      display: grid; grid-template-columns: minmax(0, 1fr) var(--lib-mid) var(--lib-check);
+      column-gap: var(--lib-gap); align-items: center; padding: 12px var(--lib-pad-x); box-sizing: border-box;
+    }
+    .lib-h {
+      border-bottom: 1px solid var(--line); background: #f7fafc; border-radius: 4px 4px 0 0; min-height: 56px;
+    }
+    .lib-h.has-sel { background: #e8f1f8; }
+    .lib-h .lib-left-idle, .lib-h .lib-left-sel { display: none; align-items: center; min-width: 0; }
+    .lib-h.idle .lib-left-idle { display: flex; }
+    .lib-h.has-sel .lib-left-sel { display: flex; }
+    .lib-h .lib-select-all {
+      border: 0; background: transparent; padding: 0; margin: 0;
+      font: inherit; font-size: 13px; font-weight: 700; color: var(--iss-blue);
+      text-align: left; cursor: pointer; white-space: nowrap;
+    }
+    .lib-h .lib-select-all:hover { text-decoration: underline; }
+    .lib-count { font-size: 13px; font-weight: 700; color: var(--iss-graphite); white-space: nowrap; }
+    .lib-mid { display: flex; justify-content: flex-end; align-items: center; gap: 10px; width: 100%; min-height: 36px; }
+    .lib-actions { display: none; justify-content: flex-end; align-items: center; gap: 10px; width: 100%; }
+    .lib-h.has-sel .lib-actions { display: flex; }
+    .lib-h .lib-actions .btn {
+      width: 148px; height: 36px; padding: 0 12px; font-size: 12px;
+      display: inline-grid; place-items: center; box-sizing: border-box; flex: 0 0 148px;
+    }
+    .lib-check { width: var(--lib-check); height: 44px; margin: 0; display: grid; place-items: center; justify-self: center; }
+    .lib-check input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--iss-blue); cursor: pointer; }
+    .lib-list { list-style: none; margin: 0; padding: 6px 0 10px; overflow: auto; flex: 1; }
+    .lib-list li { border-radius: 4px; border: 1px solid transparent; cursor: pointer; min-height: 56px; margin: 0; }
+    .lib-list li:hover { background: #eef6fb; }
+    .lib-list li.on { background: var(--iss-sky); border-color: var(--iss-cyan); box-shadow: inset 0 0 0 1px var(--iss-cyan); }
+    .lib-list .name { font-size: 14px; font-weight: 700; }
+    .lib-list .sub { font-size: 12px; color: #5a6670; margin-top: 3px; line-height: 1.35; }
+    .lib-list .size { font-size: 12px; color: var(--iss-blue); font-weight: 700; text-align: right; white-space: nowrap; width: 100%; }
+    .lib-list .bad { color: #a84f4f; font-weight: 700; }
+    .warn { max-width: 980px; padding: 12px 14px; background: var(--danger-bg); border: 1px solid #f0c49a; border-radius: 4px; font-size: 13px; line-height: 1.45; color: #6a3d10; margin-bottom: 16px; display: none; }
+    .warn.on { display: block; }
+    .modal-hint { margin: 0; font-size: 12px; color: #5a6670; line-height: 1.4; }
+    .modal-hint.bad { color: #a84f4f; }
+    .app-version {
+      position: fixed; right: 16px; bottom: 12px; z-index: 20;
+      font-size: 11px; color: #7a8791; pointer-events: none; user-select: none;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--iss-graphite); color: #fff; padding: 10px 14px; border-radius: 4px;
+      font-size: 12px; display: none; z-index: 30;
+    }
+    .toast.on { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="iss-logo.png" alt="ISS" />
+        <div class="brand-split"></div>
+        <div class="brand-text">
+          <strong>ISSio</strong>
+          <span data-i18n="brandSub">Disk imaging</span>
+        </div>
+      </div>
+      <div class="top-right">
+        <button type="button" class="gear" id="btnGear" title="Engineering mode" aria-pressed="false" aria-label="Engineering mode">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.55-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.5.39 1.04.7 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.55 1.63-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+          </svg>
+        </button>
+        <div class="tip" id="gearTip">Engineering mode</div>
+        <button type="button" id="btnRu">RU</button>
+        <button type="button" id="btnEn" class="on">EN</button>
+      </div>
+    </header>
+
+    <section class="screen on" id="home">
+      <h1 class="hero-title" data-i18n="homeTitle">Select an operation</h1>
+      <p class="hero-sub" id="homeSub" data-i18n="homeSub">Disk images are stored on this ISSio media. Capture, Deploy, or Library.</p>
+      <div class="tiles">
+        <button class="tile capture" type="button" data-go="backup">
+          <div class="ico" data-ico="capture"></div>
+          <div class="tile-title">
+            <h2 data-i18n="captureTitle">Capture image</h2>
+            <span class="tile-free ghost">—</span>
+          </div>
+          <p data-i18n="captureTile">Create a reference disk image of this PC and store it in Images.</p>
+        </button>
+        <button class="tile deploy" type="button" data-go="restore">
+          <div class="ico" data-ico="deploy"></div>
+          <div class="tile-title">
+            <h2 data-i18n="deployTitle">Deploy image</h2>
+            <span class="tile-free ghost">—</span>
+          </div>
+          <p data-i18n="deployTile">Select an image from Images and write it to this PC disk.</p>
+        </button>
+        <button class="tile library" type="button" data-go="library">
+          <div class="ico" data-ico="library"></div>
+          <div class="tile-title">
+            <h2 data-i18n="libraryTile">Library</h2>
+            <span class="tile-free" id="libraryStat">118 GB free</span>
+          </div>
+          <p data-i18n="libraryTileP">Images on this kit</p>
+        </button>
+        <button class="tile format eng-tile" type="button" data-go="format">
+          <div class="ico" data-ico="format"></div>
+          <div class="tile-title">
+            <h2 data-i18n="formatTile">Format disk</h2>
+            <span class="tile-free ghost">—</span>
+          </div>
+          <p data-i18n="formatTileP">Prepare an unused disk for Astra. ISSio media and Images are never formatted.</p>
+          <span class="warn-tag" data-i18n="formatTag">Warning</span>
+        </button>
+      </div>
+      <div class="footer-bar">
+        <div class="meta" id="homeMeta">ISSio · Images: 4</div>
+        <button class="btn ghost" type="button" id="btnAbout" data-i18n="about">About</button>
+      </div>
+    </section>
+
+    <section class="screen" id="backup">
+      <h1 class="hero-title" style="font-size:22px" data-i18n="captureTitle">Capture image</h1>
+      <p class="hero-sub" data-i18n-html="captureSub">The image is always saved to <strong>Images\</strong> on this ISSio media.</p>
+      <div class="backup-card">
+        <div class="field">
+          <label data-i18n="captureFrom">Source disk (PC)</label>
+          <select id="srcDisk"></select>
+        </div>
+        <div class="field">
+          <label data-i18n="imageName">Image name</label>
+          <input id="imgName" value="Windows, 480gb" autocomplete="off" />
+          <p class="seg-hint" id="nameAutoHint" data-i18n="nameAutoHint">Draft from disk capacity. Append the SecurOS build label if needed.</p>
+        </div>
+        <div class="field speed-field">
+          <label data-i18n="speedMode">Mode</label>
+          <div class="seg" id="speedSeg">
+            <button type="button" data-speed="safe" class="on" data-i18n="speedSafe">Safe</button>
+            <button type="button" data-speed="fast" data-i18n="speedFast">Fast</button>
+            <button type="button" data-speed="max" data-i18n="speedMax">Raw</button>
+          </div>
+          <p class="seg-hint" id="speedHint" data-i18n="speedHintSafe">Safe: higher compression and full image verification after Capture (longer).</p>
+        </div>
+        <div class="backup-dest" data-i18n-html="saveToImages">Saved to: <strong>Images\</strong> (fixed)</div>
+        <p class="seg-hint" id="spaceHint">Images free: 118 GB · minimum needed: 96 GB</p>
+      </div>
+      <div class="footer-bar">
+        <button class="btn" type="button" data-go="home" data-i18n="back">Back</button>
+        <button class="btn primary" type="button" id="btnCapture" data-i18n="captureTitle">Capture image</button>
+      </div>
+    </section>
+
+    <section class="screen" id="restore">
+      <h1 class="hero-title" style="font-size:22px" data-i18n="deployTitle">Deploy image</h1>
+      <div class="split">
+        <div class="panel">
+          <div class="panel-h"><span data-i18n="imagesOnStick">Images on ISSio media</span><span>Images\</span></div>
+          <ul class="list" id="imgList"></ul>
+          <div class="eng-only" style="padding:10px 12px;border-top:1px solid var(--line);gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn" type="button" id="btnCleanupBroken" data-i18n="cleanupBroken">Remove incomplete images</button>
+            <span class="meta" id="cleanupHint"></span>
+          </div>
+        </div>
+        <div class="side-form">
+          <div class="field"><label data-i18n="deployTo">Destination disk (PC)</label><select id="targetDisk"></select></div>
+          <div class="field"><label data-i18n="selectedImageLbl">Selected image</label><div class="info-box" id="selectedImage">—</div></div>
+          <p class="hint-note" data-i18n="diskHint">The target disk must be at least as large as the source. ISSio media is blocked.</p>
+        </div>
+      </div>
+      <div class="footer-bar">
+        <button class="btn" type="button" data-go="home" data-i18n="back">Back</button>
+        <button class="btn primary" type="button" id="btnNextDeploy" data-i18n="next">Next</button>
+      </div>
+    </section>
+
+    <section class="screen" id="confirm">
+      <h1 class="hero-title" style="font-size:22px" data-i18n="confirmTitle">Confirm</h1>
+      <p class="hero-sub" data-i18n="confirmSub">All data on the selected PC disk will be overwritten by the image.</p>
+      <div class="confirm-card">
+        <div class="confirm-row"><div class="k" data-i18n="lblImage">Image</div><div class="v" id="confirmImage">—</div></div>
+        <div class="confirm-row"><div class="k" data-i18n="lblDisk">Disk</div><div class="v" id="confirmDisk">—</div></div>
+        <div class="confirm-box" data-i18n-html="confirmWarn"><strong>Warning.</strong> This cannot be undone. Make sure you selected the computer disk, not ISSio media.</div>
+      </div>
+      <div class="footer-bar">
+        <button class="btn" type="button" data-go="restore" data-i18n="back">Back</button>
+        <button class="btn warn" type="button" id="btnDeploy" data-i18n="deployTitle">Deploy image</button>
+      </div>
+    </section>
+
+    <section class="screen" id="progress">
+      <h1 class="hero-title" style="font-size:22px" id="progressTitle">Deploying…</h1>
+      <p class="hero-sub" id="progressSub" data-i18n="progressSub">Do not power off the PC or remove the ISSio media.</p>
+      <div class="phases" id="phases" hidden>
+        <div class="phase on" id="phaseCapture"><b data-i18n="phaseCaptureTitle">1. Capture</b><span data-i18n="phaseCaptureHint">Copying partitions to Images</span></div>
+        <div class="phase" id="phaseValidate"><b data-i18n="phaseValidateTitle">2. Validate</b><span data-i18n="phaseValidateHint">Checking image integrity</span></div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="pfill" style="width:38%"></div></div>
+      <div class="progress-meta"><span id="ppct">38%</span><span id="peta">~4 min</span></div>
+      <div class="log" id="plog">…</div>
+      <div class="progress-actions">
+        <button class="btn danger" type="button" id="btnCancel" data-i18n="cancel">Cancel</button>
+        <button class="btn" type="button" id="btnProgressHome" data-i18n="homeAgain" style="display:none">Home</button>
+      </div>
+    </section>
+
+    <section class="screen" id="done">
+      <div class="done">
+        <div class="badge">✓</div>
+        <h1 class="hero-title" data-i18n="doneTitle">Done</h1>
+        <p class="hero-sub" id="doneSub" style="margin:0 auto 12px;text-align:center"></p>
+        <p class="hero-sub" id="doneHint" style="margin:0 auto 24px;text-align:center" data-i18n="doneCaptureHint">Image is stored in Images. Reboot this PC, or run another operation.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="btn primary" type="button" data-go="home" data-i18n="homeAgain">Home</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="library">
+      <h1 class="hero-title" style="font-size:22px" data-i18n="libraryTitle">Image library</h1>
+      <p class="hero-sub" data-i18n="librarySub">Images on this kit. Rename one selected image, or delete selected folders.</p>
+      <div class="space">
+        <div class="space-top">
+          <span data-i18n="spaceLbl">Space on kit</span>
+          <b id="spaceTxt">118 GB free</b>
+        </div>
+        <div class="space-track"><div class="space-fill" id="spaceFill"></div></div>
+      </div>
+      <div class="lib-panel">
+        <div class="lib-row lib-h idle" id="libHead">
+          <div class="lib-left-idle">
+            <button type="button" class="lib-select-all" id="selAllTxt" data-i18n="selectAll">Select all</button>
+          </div>
+          <div class="lib-left-sel">
+            <span class="lib-count" id="selCount">0 selected</span>
+          </div>
+          <div class="lib-mid">
+            <div class="lib-actions">
+              <button class="btn" type="button" id="btnRename" data-i18n="renameBtn" disabled>Rename…</button>
+              <button class="btn danger" type="button" id="btnDelete" data-i18n="deleteSel" disabled>Delete</button>
+            </div>
+          </div>
+          <div class="lib-check"><input type="checkbox" id="selAll" /></div>
+        </div>
+        <ul class="lib-list" id="libList"></ul>
+      </div>
+      <div class="footer-bar">
+        <button class="btn" type="button" data-go="home" data-i18n="back">Back</button>
+      </div>
+    </section>
+
+    <section class="screen" id="format">
+      <h1 class="hero-title" style="font-size:22px" data-i18n="formatTitle">Format disk</h1>
+      <p class="hero-sub" data-i18n="formatSub">Astra preparation only. ISSio system volume and Images remain protected.</p>
+      <div class="format-card">
+        <div class="field">
+          <label data-i18n="formatTarget">Disk</label>
+          <select id="formatDisk">
+            <option value="/dev/sdc">/dev/sdc — Empty disk (256 GB) · PC disk</option>
+            <option value="/dev/sda" disabled>/dev/sda — ISSio kit (blocked)</option>
+            <option value="/dev/nvme0n1" disabled>/dev/nvme0n1 — Windows disk (blocked)</option>
+            <option value="/dev/sdb" disabled>/dev/sdb — Linux / Astra OS (blocked)</option>
+          </select>
+        </div>
+        <div class="format-warn" data-i18n="formatWarn">The disk will be completely erased</div>
+        <p class="seg-hint" id="formatHint"></p>
+        <div class="footer-bar" style="margin-top:0;padding-top:0;border-top:0">
+          <button class="btn" type="button" data-go="home" data-i18n="back">Back</button>
+          <button class="btn danger" type="button" id="btnFormat" data-i18n="formatBtn">Format</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="modal" id="formatModal" role="dialog" aria-modal="true" aria-labelledby="formatModalTitle">
+    <div class="modal-card">
+      <h3 id="formatModalTitle" data-i18n="formatAskTitle">Confirm</h3>
+      <p class="modal-disk"><span data-i18n="formatTarget">Disk</span>: <b id="formatModalDisk">—</b></p>
+      <div class="format-warn" data-i18n="formatWarn">The disk will be completely erased</div>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="btnFormatCancel" data-i18n="cancel">Cancel</button>
+        <button class="btn danger" type="button" id="btnFormatGo" data-i18n="formatBtn">Format</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="renameModal" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <div class="modal-card">
+      <h3 id="renameModalTitle" data-i18n="renameTitle">Rename image</h3>
+      <div class="field">
+        <label for="renameInput" data-i18n="renameLbl">New image name</label>
+        <input id="renameInput" type="text" autocomplete="off" />
+      </div>
+      <p class="modal-hint" id="renameHint" data-i18n="renameHint">Same rules as Capture names. Name must be unique.</p>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="btnRenameCancel" data-i18n="cancel">Cancel</button>
+        <button class="btn primary" type="button" id="btnRenameApply" data-i18n="renameApply">Rename</button>
+      </div>
+    </div>
+  </div>
+  <div class="app-version">ISSio 0.3.0</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const ICONS = {
+      capture: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/>',
+      deploy: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+      library: '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+      format: '<path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/>'
+    };
+    const I18N = {
+      en: {
+        brandSub: "Disk imaging",
+        gearTip: "Engineering mode",
+        homeTitle: "Select an operation",
+        homeSub: "Disk images are stored on this ISSio media. Capture, Deploy, or Library.",
+        homeSubEng: "Engineering functions are shown as additional tiles. Disable Engineering mode to hide them.",
+        captureTitle: "Capture image",
+        captureTile: "Create a reference disk image of this PC and store it in Images.",
+        deployTitle: "Deploy image",
+        deployTile: "Select an image from Images and write it to this PC disk.",
+        libraryTile: "Library",
+        libraryTileP: "Images on this kit",
+        libraryStat: "{free} free",
+        formatTile: "Format disk",
+        formatTileP: "Prepare an unused disk for Astra. ISSio media and Images are never formatted.",
+        formatTag: "Warning",
+        about: "About",
+        imagesOnStick: "Images on ISSio media",
+        deployTo: "Destination disk (PC)",
+        selectedImageLbl: "Selected image",
+        diskHint: "The target disk must be at least as large as the source. ISSio media is blocked.",
+        back: "Back", next: "Next",
+        confirmTitle: "Confirm",
+        confirmSub: "All data on the selected PC disk will be overwritten by the image.",
+        lblImage: "Image", lblDisk: "Disk",
+        confirmWarn: "<strong>Warning.</strong> This cannot be undone. Make sure you selected the computer disk, not ISSio media.",
+        progressDeploy: "Deploying…",
+        progressCapture: "Step 1/2 — capturing image",
+        progressSub: "Do not power off the PC or remove the ISSio media.",
+        phaseCaptureTitle: "1. Capture",
+        phaseCaptureHint: "Copying partitions to Images",
+        phaseValidateTitle: "2. Validate",
+        phaseValidateHint: "Checking image integrity",
+        cancel: "Cancel",
+        doneTitle: "Done",
+        homeAgain: "Home",
+        doneCaptureHint: "Image is stored in Images. Reboot this PC, or run another operation.",
+        doneDeployHint: "Next you can configure the system with First Run — or reboot this PC.",
+        cleanupBroken: "Remove incomplete images",
+        cleanupNone: "No incomplete images",
+        cleanupDone: "Removed: ",
+        captureSub: "The image is always saved to <strong>Images\\</strong> on this ISSio media.",
+        captureFrom: "Source disk (PC)",
+        imageName: "Image name",
+        nameAutoHint: "Draft from disk capacity. Append the SecurOS build label if needed.",
+        speedMode: "Mode",
+        speedSafe: "Safe", speedFast: "Fast", speedMax: "Raw",
+        speedHintSafe: "Safe: higher compression and full image verification after Capture (longer).",
+        speedHintFast: "Fast: quick check only. Skips full image verification.",
+        speedHintMax: "Raw: no compression. Large image size. Engineering use only.",
+        saveToImages: "Saved to: <strong>Images\\</strong> (fixed)",
+        spaceOk: "Images free: 118 GB · minimum needed: 96 GB",
+        formatTitle: "Format disk",
+        formatSub: "Astra preparation only. ISSio system volume and Images remain protected.",
+        formatWarn: "The disk will be completely erased",
+        formatTarget: "Disk",
+        formatBtn: "Format",
+        formatAskTitle: "Confirm",
+        formatNeedEng: "Enable Engineering mode first",
+        formatOk: "Format completed",
+        libraryTitle: "Image library",
+        librarySub: "Images on this kit. Rename one selected image, or delete selected folders.",
+        spaceLbl: "Space on kit",
+        selectAll: "Select all",
+        deleteSel: "Delete",
+        renameBtn: "Rename…",
+        renameTitle: "Rename image",
+        renameOneHint: "Rename needs exactly one image",
+        renameLbl: "New image name",
+        renameHint: "Same rules as Capture names. Name must be unique.",
+        renameApply: "Rename",
+        renameTaken: "That name already exists.",
+        renameBad: "Invalid name.",
+        libraryDelWarn: "Selected images will be permanently deleted from this media.",
+        verified: "Verified",
+        incomplete: "Incomplete",
+        selected: "selected",
+        aboutBody: "ISSio 0.3.0 — full UI preview (mock data, no API)."
+      },
+      ru: {
+        brandSub: "Образы дисков",
+        gearTip: "Режим инженера",
+        homeTitle: "Выберите операцию",
+        homeSub: "Образы хранятся на носителе ISSio. Создание, развёртывание или библиотека.",
+        homeSubEng: "Инженерные функции отображаются дополнительными плитками. Отключите режим инженера, чтобы скрыть их.",
+        captureTitle: "Создать образ",
+        captureTile: "Создать эталонный образ диска этого ПК и сохранить его в Images.",
+        deployTitle: "Развернуть образ",
+        deployTile: "Выбрать образ из Images и записать его на диск этого ПК.",
+        libraryTile: "Библиотека",
+        libraryTileP: "Образы на этом носителе",
+        libraryStat: "{free} свободно",
+        formatTile: "Форматировать диск",
+        formatTileP: "Подготовить неиспользуемый диск для Astra. Носитель ISSio и Images не форматируются.",
+        formatTag: "Внимание",
+        about: "О программе",
+        imagesOnStick: "Images на носителе ISSio",
+        deployTo: "Целевой диск (ПК)",
+        selectedImageLbl: "Выбранный образ",
+        diskHint: "Целевой диск должен быть не меньше исходного. Носитель ISSio заблокирован.",
+        back: "Назад", next: "Далее",
+        confirmTitle: "Подтверждение",
+        confirmSub: "Все данные на выбранном диске ПК будут перезаписаны образом.",
+        lblImage: "Образ", lblDisk: "Диск",
+        confirmWarn: "<strong>Внимание.</strong> Действие необратимо. Убедитесь, что выбран диск компьютера, а не носитель ISSio.",
+        progressDeploy: "Выполняется развёртывание…",
+        progressCapture: "Этап 1/2 — создание образа",
+        progressSub: "Не выключайте ПК и не извлекайте носитель ISSio.",
+        phaseCaptureTitle: "1. Создание",
+        phaseCaptureHint: "Копирование разделов в Images",
+        phaseValidateTitle: "2. Проверка",
+        phaseValidateHint: "Контроль целостности образа",
+        cancel: "Отменить",
+        doneTitle: "Готово",
+        homeAgain: "В начало",
+        doneCaptureHint: "Образ сохранён в Images. Можно перезагрузить ПК или выполнить другую операцию.",
+        doneDeployHint: "Далее можно настроить систему через First Run или перезагрузить ПК.",
+        cleanupBroken: "Удалить неполные образы",
+        cleanupNone: "Неполных образов нет",
+        cleanupDone: "Удалено: ",
+        captureSub: "Образ всегда сохраняется в <strong>Images\\</strong> на этом носителе ISSio.",
+        captureFrom: "Исходный диск (ПК)",
+        imageName: "Имя образа",
+        nameAutoHint: "Черновик по диску. Допишите версию сборки SecurOS при необходимости.",
+        speedMode: "Режим",
+        speedSafe: "Safe", speedFast: "Fast", speedMax: "Raw",
+        speedHintSafe: "Safe: повышенное сжатие и полная проверка образа после создания (дольше).",
+        speedHintFast: "Fast: быстрая проверка. Без полной проверки образа.",
+        speedHintMax: "Raw: без сжатия. Большой размер образа. Только для инженерного применения.",
+        saveToImages: "Сохранение: <strong>Images\\</strong> (фиксировано)",
+        spaceOk: "Images свободно: 118 ГБ · нужно минимум: 96 ГБ",
+        formatTitle: "Форматировать диск",
+        formatSub: "Только подготовка под Astra. Системный том ISSio и Images защищены.",
+        formatWarn: "Диск будет полностью очищен",
+        formatTarget: "Диск",
+        formatBtn: "Форматировать",
+        formatAskTitle: "Подтверждение",
+        formatNeedEng: "Сначала включите режим инженера",
+        formatOk: "Форматирование выполнено",
+        libraryTitle: "Библиотека образов",
+        librarySub: "Образы на носителе. Переименовать один выбранный или удалить выбранные.",
+        spaceLbl: "Место на носителе",
+        selectAll: "Выбрать все",
+        deleteSel: "Удалить",
+        renameBtn: "Переименовать…",
+        renameTitle: "Переименовать образ",
+        renameOneHint: "Переименовать — только один образ",
+        renameLbl: "Новое имя образа",
+        renameHint: "Те же правила, что у Capture. Имя должно быть уникальным.",
+        renameApply: "Переименовать",
+        renameTaken: "Такое имя уже есть.",
+        renameBad: "Недопустимое имя.",
+        libraryDelWarn: "Выбранные образы будут безвозвратно удалены с носителя.",
+        verified: "Проверен",
+        incomplete: "Неполный",
+        selected: "выбрано",
+        aboutBody: "ISSio 0.3.0 — полный макет UI (тестовые данные, без API)."
+      }
+    };
+
+    const DISKS = [
+      { id: "nvme0n1", label: "/dev/nvme0n1 — 480 GB NVMe" },
+      { id: "sda", label: "/dev/sda — 256 GB SATA" }
+    ];
+    const IMAGES = [
+      { name: "Windows, 480gb", sub: "2026-03-12 · Safe", size: "142 GB", ok: true },
+      { name: "Windows, 256gb", sub: "2026-02-28 · Safe", size: "88 GB", ok: true },
+      { name: "Linux, 120gb", sub: "2026-01-10 · Safe", size: "41 GB", ok: true },
+      { name: "Windows, 480gb (incomplete)", sub: "2026-03-18 · Capture failed", size: "12 GB", ok: false }
+    ];
+
+    let lang = "en";
+    let engMode = false;
+    let captureSpeed = "safe";
+    let selectedImg = "";
+    const selected = new Set();
+    let mockTimer = null;
+
+    function t(k){ return (I18N[lang] && I18N[lang][k]) || k; }
+    function flash(msg){
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("on");
+      clearTimeout(flash._t);
+      flash._t = setTimeout(() => el.classList.remove("on"), 2200);
+    }
+    function paintIcons(){
+      document.querySelectorAll("[data-ico]").forEach(el => {
+        const key = el.getAttribute("data-ico");
+        el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key] || ""}</svg>`;
+      });
+    }
+    function fillDisks(){
+      [["srcDisk", DISKS], ["targetDisk", DISKS]].forEach(([id, list]) => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const cur = sel.value;
+        sel.innerHTML = "";
+        list.forEach(d => {
+          const o = document.createElement("option");
+          o.value = d.id; o.textContent = d.label;
+          sel.appendChild(o);
+        });
+        if (cur) sel.value = cur;
+      });
+    }
+    function updateLibraryStat(){
+      const el = document.getElementById("libraryStat");
+      if (el) el.textContent = t("libraryStat").replace("{free}", lang === "ru" ? "118 ГБ" : "118 GB");
+      document.getElementById("homeMeta").textContent = "ISSio · Images: " + IMAGES.length;
+      const space = document.getElementById("spaceTxt");
+      if (space) space.textContent = lang === "ru" ? "118 ГБ свободно" : "118 GB free";
+      const sh = document.getElementById("spaceHint");
+      if (sh) sh.textContent = t("spaceOk");
+    }
+    function setEng(on){
+      engMode = !!on;
+      document.body.classList.toggle("eng", engMode);
+      const gear = document.getElementById("btnGear");
+      gear.classList.toggle("on", engMode);
+      gear.setAttribute("aria-pressed", engMode ? "true" : "false");
+      const homeSub = document.getElementById("homeSub");
+      if (homeSub) homeSub.textContent = engMode ? t("homeSubEng") : t("homeSub");
+      if (!engMode) {
+        captureSpeed = "safe";
+        syncSpeed();
+        if (document.getElementById("format")?.classList.contains("on")) show("home");
+      }
+      syncFormatGate();
+    }
+    function syncSpeed(){
+      document.querySelectorAll("#speedSeg [data-speed]").forEach(b => {
+        b.classList.toggle("on", b.getAttribute("data-speed") === captureSpeed);
+      });
+      const hint = document.getElementById("speedHint");
+      if (!hint) return;
+      hint.textContent = captureSpeed === "fast" ? t("speedHintFast")
+        : captureSpeed === "max" ? t("speedHintMax") : t("speedHintSafe");
+    }
+    function syncFormatGate(){
+      const btn = document.getElementById("btnFormat");
+      const sel = document.getElementById("formatDisk");
+      if (!btn) return;
+      btn.disabled = !(engMode && sel && sel.value);
+    }
+    function applyLang(){
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      document.querySelectorAll("[data-i18n-html]").forEach(el => {
+        el.innerHTML = t(el.getAttribute("data-i18n-html"));
+      });
+      document.getElementById("btnEn").classList.toggle("on", lang === "en");
+      document.getElementById("btnRu").classList.toggle("on", lang === "ru");
+      const tip = document.getElementById("gearTip");
+      const gear = document.getElementById("btnGear");
+      tip.textContent = t("gearTip");
+      gear.title = t("gearTip");
+      gear.setAttribute("aria-label", t("gearTip"));
+      document.getElementById("homeSub").textContent = engMode ? t("homeSubEng") : t("homeSub");
+      syncSpeed();
+      updateLibraryStat();
+      paintDeployList();
+      paintLibList();
+      syncSel();
+      syncFormatGate();
+      if (selectedImg) document.getElementById("selectedImage").textContent = selectedImg;
+    }
+    function show(id){
+      if (id === "format" && !engMode) { flash(t("formatNeedEng")); return; }
+      document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+      if (id === "restore") paintDeployList();
+      if (id === "library") { paintLibList(); syncSel(); }
+      if (id === "backup") fillDisks();
+    }
+    function paintDeployList(){
+      const ul = document.getElementById("imgList");
+      ul.innerHTML = "";
+      IMAGES.filter(x => x.ok).forEach(img => {
+        const li = document.createElement("li");
+        if (selectedImg === img.name) li.classList.add("sel");
+        li.innerHTML = `<div><div class="name">${img.name}</div><div class="sub">${img.sub}</div></div><div class="size">${img.size}</div>`;
+        li.onclick = () => {
+          selectedImg = img.name;
+          document.getElementById("selectedImage").textContent = img.name;
+          paintDeployList();
+        };
+        ul.appendChild(li);
+      });
+      if (!selectedImg && IMAGES.some(x => x.ok)) {
+        selectedImg = IMAGES.find(x => x.ok).name;
+        document.getElementById("selectedImage").textContent = selectedImg;
+        paintDeployList();
+      }
+      fillDisks();
+    }
+    function paintLibList(){
+      const ul = document.getElementById("libList");
+      ul.innerHTML = "";
+      IMAGES.forEach((img, i) => {
+        const li = document.createElement("li");
+        const status = img.ok ? t("verified") : t("incomplete");
+        li.className = "lib-row" + (selected.has(i) ? " on" : "");
+        li.innerHTML =
+          `<div><div class="name">${img.name}</div><div class="sub">${img.sub} · <span class="${img.ok ? "" : "bad"}">${status}</span></div></div>` +
+          `<div class="lib-mid"><div class="size">${img.size}</div></div>` +
+          `<div class="lib-check"><input type="checkbox" data-i="${i}" ${selected.has(i) ? "checked" : ""} /></div>`;
+        li.addEventListener("click", (e) => {
+          if (e.target.tagName === "INPUT") return;
+          const cb = li.querySelector("input");
+          cb.checked = !cb.checked;
+          toggle(i, cb.checked);
+        });
+        li.querySelector("input").addEventListener("change", (e) => toggle(i, e.target.checked));
+        ul.appendChild(li);
+      });
+    }
+    function toggle(i, on){
+      if (on) selected.add(i); else selected.delete(i);
+      syncSel();
+      paintLibList();
+    }
+    function closeRename(){
+      document.getElementById("renameModal").classList.remove("on");
+      document.getElementById("renameHint").classList.remove("bad");
+      document.getElementById("renameHint").textContent = t("renameHint");
+    }
+    function syncSel(){
+      const n = selected.size;
+      const head = document.getElementById("libHead");
+      document.getElementById("selCount").textContent = n + " " + t("selected");
+      document.getElementById("btnDelete").disabled = n === 0;
+      const ren = document.getElementById("btnRename");
+      ren.disabled = n !== 1;
+      ren.title = n === 1 ? "" : t("renameOneHint");
+      document.getElementById("selAll").checked = n > 0 && n === IMAGES.length;
+      head.classList.toggle("idle", n === 0);
+      head.classList.toggle("has-sel", n > 0);
+      if (n !== 1) closeRename();
+    }
+    function safeName(raw){
+      const s = (raw || "").trim().replace(/\s+/g, " ");
+      if (!s || /[\\/:*?"<>|]/.test(s) || s === "." || s === "..") return null;
+      return s;
+    }
+    function runMockProgress(kind){
+      clearInterval(mockTimer);
+      show("progress");
+      const phases = document.getElementById("phases");
+      const title = document.getElementById("progressTitle");
+      const fill = document.getElementById("pfill");
+      const pct = document.getElementById("ppct");
+      const log = document.getElementById("plog");
+      const homeBtn = document.getElementById("btnProgressHome");
+      homeBtn.style.display = "none";
+      document.getElementById("btnCancel").style.display = "";
+      let p = 0;
+      if (kind === "capture") {
+        phases.hidden = false;
+        title.textContent = t("progressCapture");
+        document.getElementById("phaseCapture").className = "phase on";
+        document.getElementById("phaseValidate").className = "phase";
+      } else {
+        phases.hidden = true;
+        title.textContent = t("progressDeploy");
+      }
+      log.textContent = "" + kind + " started…\n";
+      mockTimer = setInterval(() => {
+        p += 8;
+        if (p >= 100) {
+          p = 100;
+          clearInterval(mockTimer);
+          fill.style.width = "100%";
+          pct.textContent = "100%";
+          log.textContent += "done\n";
+          document.getElementById("btnCancel").style.display = "none";
+          document.getElementById("doneHint").textContent = kind === "capture" ? t("doneCaptureHint") : t("doneDeployHint");
+          setTimeout(() => show("done"), 400);
+          return;
+        }
+        if (kind === "capture" && p >= 55) {
+          document.getElementById("phaseCapture").className = "phase done";
+          document.getElementById("phaseValidate").className = "phase on";
+          title.textContent = lang === "ru" ? "Этап 2/2 — проверка образа" : "Step 2/2 — validating image";
+        }
+        fill.style.width = p + "%";
+        pct.textContent = p + "%";
+        log.textContent += "" + p + "%\n";
+      }, 220);
+    }
+
+    document.getElementById("btnEn").onclick = () => { lang = "en"; applyLang(); };
+    document.getElementById("btnRu").onclick = () => { lang = "ru"; applyLang(); };
+    document.getElementById("btnGear").onclick = () => setEng(!engMode);
+    document.getElementById("btnAbout").onclick = () => flash("ISSio 0.3.0");
+    function closeFormatModal(){
+      document.getElementById("formatModal").classList.remove("on");
+    }
+    document.getElementById("formatDisk").addEventListener("change", syncFormatGate);
+    document.getElementById("btnFormat").onclick = () => {
+      if (!engMode) { flash(t("formatNeedEng")); return; }
+      syncFormatGate();
+      if (document.getElementById("btnFormat").disabled) return;
+      const sel = document.getElementById("formatDisk");
+      document.getElementById("formatModalDisk").textContent = sel.options[sel.selectedIndex]?.text || sel.value;
+      document.getElementById("formatModal").classList.add("on");
+    };
+    document.getElementById("btnFormatCancel").onclick = closeFormatModal;
+    document.getElementById("btnFormatGo").onclick = () => {
+      closeFormatModal();
+      flash(t("formatOk"));
+      const hint = document.getElementById("formatHint");
+      if (hint) hint.textContent = t("formatOk");
+    };
+    document.getElementById("formatModal").addEventListener("click", (e) => {
+      if (e.target.id === "formatModal") closeFormatModal();
+    });
+    document.querySelectorAll("#speedSeg [data-speed]").forEach(b => {
+      b.onclick = () => {
+        if (!engMode) return;
+        captureSpeed = b.getAttribute("data-speed");
+        syncSpeed();
+      };
+    });
+    document.getElementById("btnCapture").onclick = () => runMockProgress("capture");
+    document.getElementById("btnNextDeploy").onclick = () => {
+      if (!selectedImg) { flash(lang === "ru" ? "Выберите образ" : "Select an image"); return; }
+      document.getElementById("confirmImage").textContent = selectedImg;
+      const td = document.getElementById("targetDisk");
+      document.getElementById("confirmDisk").textContent = td.options[td.selectedIndex]?.text || td.value;
+      show("confirm");
+    };
+    document.getElementById("btnDeploy").onclick = () => runMockProgress("deploy");
+    document.getElementById("btnCancel").onclick = () => {
+      clearInterval(mockTimer);
+      flash(lang === "ru" ? "Отменено" : "Cancelled");
+      show("home");
+    };
+    document.getElementById("btnCleanupBroken").onclick = () => {
+      const broken = IMAGES.filter(x => !x.ok);
+      if (!broken.length) { document.getElementById("cleanupHint").textContent = t("cleanupNone"); return; }
+      const names = broken.map(x => x.name);
+      for (let i = IMAGES.length - 1; i >= 0; i--) if (!IMAGES[i].ok) IMAGES.splice(i, 1);
+      document.getElementById("cleanupHint").textContent = t("cleanupDone") + names.join(", ");
+      paintDeployList();
+      updateLibraryStat();
+    };
+    function setAll(on){
+      selected.clear();
+      if (on) IMAGES.forEach((_, i) => selected.add(i));
+      paintLibList(); syncSel();
+    }
+    document.getElementById("selAll").onchange = (e) => setAll(e.target.checked);
+    document.getElementById("selAllTxt").onclick = () => {
+      const next = !(selected.size === IMAGES.length && IMAGES.length > 0);
+      document.getElementById("selAll").checked = next;
+      setAll(next);
+    };
+    document.getElementById("btnRename").onclick = () => {
+      if (selected.size !== 1) return;
+      const i = [...selected][0];
+      const input = document.getElementById("renameInput");
+      input.value = IMAGES[i].name;
+      document.getElementById("renameHint").classList.remove("bad");
+      document.getElementById("renameHint").textContent = t("renameHint");
+      document.getElementById("renameModal").classList.add("on");
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+    };
+    document.getElementById("btnRenameCancel").onclick = () => closeRename();
+    document.getElementById("renameModal").addEventListener("click", (e) => {
+      if (e.target.id === "renameModal") closeRename();
+    });
+    document.getElementById("btnRenameApply").onclick = () => {
+      if (selected.size !== 1) return;
+      const i = [...selected][0];
+      const next = safeName(document.getElementById("renameInput").value);
+      const hint = document.getElementById("renameHint");
+      if (!next) { hint.classList.add("bad"); hint.textContent = t("renameBad"); return; }
+      if (IMAGES.some((img, j) => j !== i && img.name.toLowerCase() === next.toLowerCase())) {
+        hint.classList.add("bad"); hint.textContent = t("renameTaken"); return;
+      }
+      IMAGES[i].name = next;
+      closeRename();
+      paintLibList(); syncSel(); paintDeployList();
+    };
+    document.getElementById("btnDelete").onclick = () => {
+      if (!selected.size) return;
+      if (!confirm(t("libraryDelWarn"))) return;
+      const keep = IMAGES.filter((_, i) => !selected.has(i));
+      IMAGES.length = 0; IMAGES.push(...keep);
+      selected.clear();
+      closeRename();
+      paintLibList(); syncSel(); paintDeployList(); updateLibraryStat();
+    };
+    document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+      closeRename();
+      show(b.getAttribute("data-go"));
+    }));
+
+    paintIcons();
+    fillDisks();
+    applyLang();
+    paintDeployList();
+    paintLibList();
+    syncSel();
+  </script>
+</body>
+</html>
