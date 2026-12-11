@@ -1,27 +1,25 @@
-# Field tools
+# Работы
 
-ISS. Factory and site. I write the software the technician actually clicks.
+Даниил Кошелев, ISS. Утилиты, которыми на объекте жмут. Windows и Astra. Интернета нет.
 
 ## ISSio
 
-Live USB. Capture a PC disk, deploy it back. Windows and Astra on the same stick.
+Live USB: снять диск, накатить диск. Один путь в киоске. Комплект сам себя не снимает.
 
-One path in the kiosk. The kit refuses to image itself. Progress is the job percent, not a frozen 95. NTFS that Acronis-style tools shrug off still has to finish or fail in words a human can use.
+Макет: [demo.html](https://lorn412.github.io/field-portfolio/demo.html)
 
-Mock (not the stand): [demo.html](https://lorn412.github.io/field-portfolio/demo.html)
+## Сервисная — ПНР / ОТК
 
-## Service utility — PNR / OTK
+Пинги, имя ПК, диски, драйверы, Guardant / HW ID. Одна сборка на Astra и на Windows.
 
-Incoming inspection. Ping, hostname, disks, drivers, SecurOS ID. One build for Astra and Windows so the desk copy and the site copy do not drift.
+![ПНР](shots/pnr.png)
 
-## SecurOS First Run
+## First Run
 
-Not an installer. The image already has SecurOS. The wizard takes `key.iss`, hostname, UVSS template, Apply. US market, English UI.
+Не MSI. SecurOS уже на образе. Мастер берёт `key.iss`, hostname, шаблон UVSS и делает Apply. Рынок США, UI английский.
 
-## How I treat “done”
+## Готово
 
-Cold boot or soak first. I have already burned a day on a green flag that was only the API.
+Только после холодной загрузки или soak. HTTP живой, а киоска нет — это не готово.
 
-C#, Avalonia, Python on the live image, PowerShell for the drop. Squash/casper when the stick has to boot.
-
-Production trees stay private. This page is the public cut.
+C#, Avalonia, Python на live, PowerShell на выдачу.
