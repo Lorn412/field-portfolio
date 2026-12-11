@@ -1,39 +1,27 @@
-# Что я делаю
+# Field tools
 
-Кошелев. Поле, не офисный «фуллстек».
-
-Люди на объекте умеют Rufus и боятся Clonezilla. Под это и собираю утилиты: чтобы не звонили, не выбирали диск наугад и не верили зелёной галке, если система ещё не встала.
-
-Исходники комплектов на GitHub закрытые. Тут — что можно показать. Стенд, ключи, золото — не сюда.
+ISS. Factory and site. I write the software the technician actually clicks.
 
 ## ISSio
 
-Live USB. Снять диск, накатить диск. Windows и Astra с одной флешки.
+Live USB. Capture a PC disk, deploy it back. Windows and Astra on the same stick.
 
-Киоск на английском, один рабочий путь. Комплект сам себя снимать не даёт — уже обжигались.
+One path in the kiosk. The kit refuses to image itself. Progress is the job percent, not a frozen 95. NTFS that Acronis-style tools shrug off still has to finish or fail in words a human can use.
 
-Писал поверх partclone, не «с нуля клон Acronis». Грязный NTFS и процент, который зависал на 95% — это я чинил, не маркетинг.
+Mock (not the stand): [demo.html](https://lorn412.github.io/field-portfolio/demo.html)
 
-Макет киоска (не стенд): [demo.html](demo.html)
+## Service utility — PNR / OTK
 
-## Сервисная (ПНР / ОТК)
+Incoming inspection. Ping, hostname, disks, drivers, SecurOS ID. One build for Astra and Windows so the desk copy and the site copy do not drift.
 
-Одна программа на Astra и Windows. Пинги, имя машины, диски, драйверы, SecurOS ID.
+## SecurOS First Run
 
-Версия одна. Выдача лежит и под Linux, и под Windows — иначе на объекте опять «а у вас старая».
+Not an installer. The image already has SecurOS. The wizard takes `key.iss`, hostname, UVSS template, Apply. US market, English UI.
 
-## First Run
+## How I treat “done”
 
-Не MSI. На толстом образе SecurOS уже стоит. Мастер читает `key.iss`, ставит hostname, шаблон UVSS, Apply.
+Cold boot or soak first. I have already burned a day on a green flag that was only the API.
 
-Рынок США, UI английский. Это конфигуратор, не установщик.
+C#, Avalonia, Python on the live image, PowerShell for the drop. Squash/casper when the stick has to boot.
 
-## Как проверяю
-
-Пока сам не прогнал холодную загрузку / soak — не пишу «готово». Уже ловил из‑за этого простой.
-
-C#, Avalonia, Python на флешке, PowerShell на выдачу. Linux live (squash), когда без этого никак.
-
----
-
-I build on-site tools: disk capture/deploy USB, factory PNR/OTK checks, SecurOS first-boot wizard. Real kit sources are private. If you need the story in English, mail beats a 40-line resume.
+Production trees stay private. This page is the public cut.
